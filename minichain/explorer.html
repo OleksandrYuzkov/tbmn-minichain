@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>minichain explorer</title>
+<style>
+body { font-family: Segoe UI, Arial, sans-serif; margin: 0; background: #f4f5f7; color: #1d1f23; }
+header { background: #1f2933; color: #fff; padding: 12px 24px; display: flex; gap: 24px; align-items: baseline; }
+header h1 { font-size: 20px; margin: 0; }
+main { padding: 16px 24px; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+section { background: #fff; border-radius: 6px; padding: 12px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+h2 { font-size: 16px; margin: 4px 0 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+td, th { padding: 4px 6px; border-bottom: 1px solid #e4e7eb; text-align: left; }
+code, .mono { font-family: Consolas, monospace; font-size: 12px; }
+a { color: #1660c4; cursor: pointer; }
+.ok { color: #1b7f3b; } .bad { color: #b42318; }
+.tx { margin-left: 16px; color: #52606d; }
+input { font-family: Consolas, monospace; width: 100%; padding: 4px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<header><h1>minichain explorer</h1><span id="me"></span><span id="valid"></span></header>
+<main>
+<section>
+<h2>Блоки</h2>
+<table><thead><tr><th>#</th><th>Хеш</th><th>Час</th><th>Складн.</th><th>Nonce</th><th>Транз.</th></tr></thead>
+<tbody id="blocks"></tbody></table>
+</section>
+<div>
+<section>
+<h2>Стан вузлів</h2>
+<table><thead><tr><th>Вузол</th><th>Висота</th><th>Tip</th><th>Мережа</th></tr></thead><tbody id="peers"></tbody></table>
+</section>
+<section style="margin-top:16px">
+<h2>Адреса</h2>
+<input id="addr" placeholder="адреса (40 hex)">
+<div id="addrinfo" class="mono" style="margin-top:8px"></div>
+</section>
+<section style="margin-top:16px">
+<h2>Мемпул</h2>
+<div id="mempool" class="mono"></div>
+</section>
+</div>
+</main>
+<script>
+const short = (h, n = 12) => h.slice(0, n) + "…";
+async function j(u) { return (await fetch(u)).json(); }
+function showAddr(a) { document.getElementById("addr").value = a; loadAddr(); }
+async function loadAddr() {
+  const a = document.getElementById("addr").value.trim();
+  if (!a) return;
+  const r = await j("/balance/" + a);
+  const chain = (await j("/chain")).chain;
+  const hist = [];
+  for (const b of chain) for (const t of b.transactions)
+    if (t.sender === a || t.recipient === a) hist.push(`#${b.header.index}: ${short(t.sender, 8)} → ${short(t.recipient, 8)} ${t.amount}`);
+  document.getElementById("addrinfo").innerHTML =
+    `баланс <b>${r.balance}</b>, nonce ${r.nonce}, у черзі ${r.pending}<br>` + hist.slice(-15).join("<br>");
+}
+async function refresh() {
+  const st = await j("/status");
+  document.getElementById("me").textContent = `${st.url} · висота ${st.height} · робота ${st.work} · складність ${st.difficulty}`;
+  const v = await j("/validate");
+  document.getElementById("valid").innerHTML = v.valid ? '<span class="ok">ланцюг коректний</span>' : '<span class="bad">' + v.message + "</span>";
+  const chain = (await j("/chain")).chain.slice().reverse();
+  document.getElementById("blocks").innerHTML = chain.slice(0, 30).map(b => {
+    const h = b.header;
+    const txs = b.transactions.map(t => `<div class="tx mono">${t.sender === "0".repeat(40) ? "винагорода" : `<a onclick="showAddr('${t.sender}')">${short(t.sender, 8)}</a>`} → <a onclick="showAddr('${t.recipient}')">${short(t.recipient, 8)}</a> ${t.amount} (fee ${t.fee})</div>`).join("");
+    return `<tr><td>${h.index}</td><td class="mono">${short(b.hash, 16)}</td><td>${new Date(h.timestamp * 1000).toLocaleTimeString()}</td><td>${h.difficulty}</td><td>${h.nonce}</td><td>${b.transactions.length}</td></tr><tr><td></td><td colspan="5">${txs}</td></tr>`;
+  }).join("");
+  const peers = [st].concat((await j("/peers/status")).peers);
+  document.getElementById("peers").innerHTML = peers.map(p => p.error ? `<tr><td>${p.url}</td><td colspan="3" class="bad">недоступний</td></tr>` :
+    `<tr><td>${p.url}</td><td>${p.height}</td><td class="mono">${short(p.tip, 10)}</td><td>${p.online ? "on" : '<span class="bad">off</span>'}</td></tr>`).join("");
+  const mp = (await j("/mempool")).txs;
+  document.getElementById("mempool").innerHTML = mp.length ? mp.map(t => `${short(t.txid, 10)} ${t.amount} fee ${t.fee}`).join("<br>") : "порожньо";
+}
+document.getElementById("addr").addEventListener("change", loadAddr);
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

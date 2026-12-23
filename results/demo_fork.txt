@@ -1,0 +1,42 @@
+
+# 5. Штучне розгалуження: n3 відключено від мережі
+$ minichain --node n3 network off
+мережа: off
+$ minichain --node n1 send alice bob 5 --fee 1
+прийнято, txid 37d74042cdb44fad8cf7e60825ec2d192f137ae0183ed67e7aecffc6800c03d4
+$ minichain --node n1 mine alice
+блок #3 0001c059fc2cd7301cbdfb1f... nonce 1097, складність 14, транзакцій 1
+$ minichain --node n3 mine bob
+блок #3 0001e995624bdd6c59b2778b... nonce 14496, складність 14, транзакцій 0
+$ minichain --node n3 mine bob
+блок #4 0002d3a8617684f505f29517... nonce 15832, складність 14, транзакцій 0
+$ minichain --node n1 status
+http://127.0.0.1:5001: висота 3, tip 0001c059fc2cd730, робота 65536, мемпул 0, мережа on, сусіди 2
+$ minichain --node n2 status
+http://127.0.0.1:5002: висота 3, tip 0001c059fc2cd730, робота 65536, мемпул 0, мережа on, сусіди 2
+$ minichain --node n3 status
+http://127.0.0.1:5003: висота 4, tip 0002d3a8617684f5, робота 81920, мемпул 0, мережа OFF, сусіди 2
+
+# 6. n3 повертається в мережу: вузли обирають ланцюг з більшою роботою
+$ minichain --node n3 network on
+мережа: on
+$ minichain --node n1 status
+http://127.0.0.1:5001: висота 4, tip 0002d3a8617684f5, робота 81920, мемпул 1, мережа on, сусіди 2
+$ minichain --node n2 status
+http://127.0.0.1:5002: висота 4, tip 0002d3a8617684f5, робота 81920, мемпул 1, мережа on, сусіди 2
+$ minichain --node n3 status
+http://127.0.0.1:5003: висота 4, tip 0002d3a8617684f5, робота 81920, мемпул 0, мережа on, сусіди 2
+$ minichain --node n1 mempool
+37d74042cdb4 2cfcbece84 -> fbffe1bffb 5 fee 1 nonce 2
+
+# 7. Транзакцію з відкинутого блоку включено в наступний блок
+$ minichain --node n2 mine alice
+блок #5 0003d5241caefde837cf1789... nonce 20356, складність 14, транзакцій 1
+$ minichain --node n1 balance bob
+bob: баланс 177, nonce 0, у черзі 0
+$ minichain --node n1 validate
+OK: ланцюг коректний: 6 блоків, робота 98304
+$ minichain --node n2 validate
+OK: ланцюг коректний: 6 блоків, робота 98304
+$ minichain --node n3 validate
+OK: ланцюг коректний: 6 блоків, робота 98304

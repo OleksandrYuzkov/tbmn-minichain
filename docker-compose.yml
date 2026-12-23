@@ -1,0 +1,25 @@
+x-node: &node
+  build: .
+  image: minichain-node
+
+services:
+  node1:
+    <<: *node
+    command: ["--public-url", "http://node1:5000", "--peers", "http://node2:5000,http://node3:5000,http://node4:5000,http://node5:5000"]
+    ports: ["127.0.0.1:6001:5000"]
+  node2:
+    <<: *node
+    command: ["--public-url", "http://node2:5000", "--peers", "http://node1:5000,http://node3:5000,http://node4:5000,http://node5:5000"]
+    ports: ["127.0.0.1:6002:5000"]
+  node3:
+    <<: *node
+    command: ["--public-url", "http://node3:5000", "--peers", "http://node1:5000,http://node2:5000,http://node4:5000,http://node5:5000"]
+    ports: ["127.0.0.1:6003:5000"]
+  node4:
+    <<: *node
+    command: ["--public-url", "http://node4:5000", "--peers", "http://node1:5000,http://node2:5000,http://node3:5000,http://node5:5000"]
+    ports: ["127.0.0.1:6004:5000"]
+  node5:
+    <<: *node
+    command: ["--public-url", "http://node5:5000", "--peers", "http://node1:5000,http://node2:5000,http://node3:5000,http://node4:5000"]
+    ports: ["127.0.0.1:6005:5000"]

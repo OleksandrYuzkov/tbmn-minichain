@@ -1,0 +1,28 @@
+$ docker compose ps
+NAME          STATUS         PORTS
+pz1-node1-1   Up 6 seconds   127.0.0.1:6001->5000/tcp
+pz1-node2-1   Up 5 seconds   127.0.0.1:6002->5000/tcp
+pz1-node3-1   Up 5 seconds   127.0.0.1:6003->5000/tcp
+pz1-node4-1   Up 5 seconds   127.0.0.1:6004->5000/tcp
+pz1-node5-1   Up 6 seconds   127.0.0.1:6005->5000/tcp
+гаманець dave: адреса 43cef4f7c2a72a60d2d29b7da02cc5f2075f44b6
+$ minichain --node 6001 mine carol
+блок #1 0005508800441403bd9e8080... nonce 552, складність 12, транзакцій 0
+$ minichain --node 6003 send carol dave 10 --fee 1
+прийнято, txid 4efc584e0fcc6fb1b30da7cea9ddf39f849c940af13025dda8c839ae37982464
+$ minichain --node 6005 mine carol
+блок #2 00012ac2c39b13ca77959571... nonce 4740, складність 12, транзакцій 1
+$ minichain --node 6001 status
+http://node1:5000: висота 2, tip 00012ac2c39b13ca, робота 12288, мемпул 0, мережа on, сусіди 4
+$ minichain --node 6002 status
+http://node2:5000: висота 2, tip 00012ac2c39b13ca, робота 12288, мемпул 0, мережа on, сусіди 4
+$ minichain --node 6003 status
+http://node3:5000: висота 2, tip 00012ac2c39b13ca, робота 12288, мемпул 0, мережа on, сусіди 4
+$ minichain --node 6004 status
+http://node4:5000: висота 2, tip 00012ac2c39b13ca, робота 12288, мемпул 0, мережа on, сусіди 4
+$ minichain --node 6005 status
+http://node5:5000: висота 2, tip 00012ac2c39b13ca, робота 12288, мемпул 0, мережа on, сусіди 4
+$ minichain --node 6002 balance 43cef4f7c2a72a60d2d29b7da02cc5f2075f44b6
+43cef4f7c2a72a60d2d29b7da02cc5f2075f44b6: баланс 10, nonce 0, у черзі 0
+$ minichain --node 6004 validate
+OK: ланцюг коректний: 3 блоків, робота 12288
